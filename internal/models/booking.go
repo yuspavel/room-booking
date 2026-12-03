@@ -40,10 +40,10 @@ type BookingUpdate struct {
 type BookingStatus string
 
 const (
-	BookingStatusPending   = "pending"
-	BookingStatusCancelled = "cancelled"
-	BookingStatusConfirmed = "confirmed"
-	BookingStatusCompleted = "completed"
+	BookingStatusPending   BookingStatus = "pending"
+	BookingStatusCancelled BookingStatus = "cancelled"
+	BookingStatusConfirmed BookingStatus = "confirmed"
+	BookingStatusCompleted BookingStatus = "completed"
 )
 
 func (b *Booking) ApplyPatch(bu BookingUpdate) {

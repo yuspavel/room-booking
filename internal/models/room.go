@@ -11,7 +11,7 @@ type Room struct {
 	Name      string    `db:"name"`
 	Capacity  int       `db:"capacity"`
 	HourPrice int64     `db:"hour_price"`
-	Currency  string    `db:"currency"`
+	Currency  Currency  `db:"currency"`
 	CreatedAt time.Time `db:"created_at"`
 }
 
@@ -20,16 +20,17 @@ type RoomUpdate struct {
 	Name      patch.Field[string]
 	Capacity  patch.Field[int]
 	HourPrice patch.Field[float32]
-	Currency  patch.Field[string]
+	Currency  patch.Field[Currency]
 }
 
 type Currency string
 
 const (
-	RUB = "RUB"
-	KZT = "KZT"
-	USD = "USD"
-	EUR = "EUR"
+	RUB Currency = "RUB"
+	KZT Currency = "KZT"
+	USD Currency = "USD"
+	EUR Currency = "EUR"
+	CAN Currency = "CAN" //Только для тестирования валидации. Не входит в список разрешенных к оплате валют
 )
 
 func (r *Room) ApplyPatch(ru RoomUpdate) {
