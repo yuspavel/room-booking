@@ -3,17 +3,21 @@ package repository
 import (
 	"context"
 	"errors"
+	"fmt"
 	errs "room-booking/internal/errors"
 	"room-booking/internal/models"
 	"time"
 
 	sq "github.com/Masterminds/squirrel"
+	"github.com/jackc/pgerrcode"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
 const (
 	book_constraint = "chk_booking_status"
+	user_constraint = "fk_booking_user"
+	room_constraint = "fk_booking_room"
 
 	bookingTableName              = "booking"
 	bookingIDColumnName           = "ID"
@@ -47,6 +51,23 @@ func (p *pgxRepository) InsertBooking(ctx context.Context, b models.Booking) (*m
 
 	err = p.db.QueryRow(ctx, query, args...).Scan(&booking.ID, &booking.Title)
 	if err != nil {
+		var pgErr *pgconn.PgError
+		if ok := errors.As(err, &pgErr); ok {
+			/*switch pgErr.Code {
+			case pgerrcode.CheckViolation:
+				return nil, errs.ErrInvalidStatusTransition
+			case pgerrcode.ForeignKeyViolation:
+				switch pgErr.ConstraintName {
+				case user_constraint:
+					return nil, errs.ErrUserNotFount
+				case room_constraint:
+					return nil, errs.ErrRoomNotFound
+				default:
+					return nil, fmt.Errorf("Constraint %s", pgErr.ConstraintName)
+				}
+			}*/
+			return nil, checkPostgresErr(pgErr)
+		}
 		return nil, err
 	}
 	return &booking, nil
@@ -77,8 +98,8 @@ func (p *pgxRepository) GetBooking(ctx context.Context, id int) (*models.Booking
 
 func (p *pgxRepository) UpdateBooking(ctx context.Context, b models.Booking) (*models.Booking, error) {
 	query, args, err := psql.Update(bookingTableName).
-		Set(bookingIDColumnName, b.ID).
 		Set(bookingRoomIDColumnName, b.RoomID).
+		Set(bookingUserIDColumnName, b.UserID).
 		Set(bookingTitleColumnName, b.Title).
 		Set(bookingDescriptionColumnName, b.Description).
 		Set(bookingFromTimeColumnName, b.FromTime).
@@ -98,16 +119,16 @@ func (p *pgxRepository) UpdateBooking(ctx context.Context, b models.Booking) (*m
 	err = p.db.QueryRow(ctx, query, args...).Scan(&booking.ID, &booking.Title, &booking.Status)
 	if err != nil { //---------------------------проверяем на ошибки. Если err!=nil, то..
 		var pgErr *pgconn.PgError
-		if ok := errors.As(err, &pgErr); ok && pgErr.ConstraintName == book_constraint { //.. пытаемся привести ошибку к типу pgconn.PgErr.
-			//---------------------------------Если удачно и в поле ConstraintName содержится имя ограничения (смотри миграцию таблицы booking,поле status), то возвращаем кастомную ошибку
-			return nil, errs.ErrInvalidStatusTransition
+		ok := errors.As(err, &pgErr)
+		if ok {
+			return nil, checkPostgresErr(pgErr)
 		}
+
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, errs.ErrBookingNotFound
 		}
 		return nil, err
 	}
-
 	return &booking, nil
 }
 
@@ -152,4 +173,25 @@ func (p *pgxRepository) HasOverlaped(ctx context.Context, bookingID int, roomID 
 		return false, err
 	}
 	return overlaped, nil
+}
+
+// Проверка ошибок Postgres, которые можно классифицировать
+func checkPostgresErr(pgErr *pgconn.PgError) error {
+	switch pgErr.Code {
+	case pgerrcode.CheckViolation: //---------------Ошибочный статус
+		return errs.ErrInvalidStatusTransition
+	case pgerrcode.ForeignKeyViolation: //---------Нарушение связей между таблицами
+		switch pgErr.ConstraintName {
+		case user_constraint: //-------------------с таблицей Users
+			return errs.ErrUserNotFound
+		case room_constraint: //--------------------с таблицей Room
+			return errs.ErrRoomNotFound
+		default:
+			return fmt.Errorf("Constraint=%s, Code=%s, Message=%s", pgErr.ConstraintName, pgErr.Code, pgErr.Message)
+		}
+	case pgerrcode.StringDataRightTruncationDataException: //------Превышение длинны какого-либо тектового поля
+		return errs.ErrInvalidInput
+	default:
+		return fmt.Errorf("Constraint=%s, Code=%s, Message=%s", pgErr.ConstraintName, pgErr.Code, pgErr.Message)
+	}
 }

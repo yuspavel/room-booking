@@ -17,7 +17,7 @@ var (
 )
 
 const (
-	room_constraint = "chk_currency"
+	currency_constraint = "chk_currency"
 
 	roomTableName                = "room"
 	roomIDTableColumn            = "id"

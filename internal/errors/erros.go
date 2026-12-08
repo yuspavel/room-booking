@@ -7,6 +7,8 @@ import (
 var (
 	//common errors
 	ErrInvalidInput = errors.New("invalid input")
+	
+
 	//room errors
 	ErrRoomNotFound        = errors.New("room not found")
 	ErrInvalidRoomName     = errors.New("invalid room name")
@@ -16,6 +18,7 @@ var (
 	//user errors
 	ErrInvalidCredentials = errors.New("invalid credentials")
 	ErrEmailAlreadyExist  = errors.New("email already exist")
+	ErrUserNotFound       = errors.New("user not found")
 	//booking errors
 	ErrBookingNotFound          = errors.New("booking not found")
 	ErrInvalidTimeRange         = errors.New("invalid bookig time range")

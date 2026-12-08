@@ -44,6 +44,7 @@ const (
 	BookingStatusCancelled BookingStatus = "cancelled"
 	BookingStatusConfirmed BookingStatus = "confirmed"
 	BookingStatusCompleted BookingStatus = "completed"
+	BookingStatusTest      BookingStatus = "test" //Только для метода тестирования
 )
 
 func (b *Booking) ApplyPatch(bu BookingUpdate) {
@@ -184,14 +185,14 @@ func (b *Booking) validateAmount() error {
 }
 
 func (b *Booking) validateTitle() error {
-	if b.Title == "null" || b.Title == "" {
+	if b.Title == "null" || b.Title == "" || len(b.Title) > 50 {
 		return errs.ErrInvalidTitle
 	}
 	return nil
 }
 
 func (b *Booking) validateDescription() error {
-	if b.Description == "null" || b.Description == "" {
+	if b.Description == "null" || b.Description == "" || len(b.Description) > 200 {
 		return errs.ErrInvalidDescription
 	}
 	return nil

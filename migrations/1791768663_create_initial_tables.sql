@@ -1,16 +1,9 @@
 -- +goose Up
 
-CREATE TYPE currency AS ENUM
-(
-    'RUB',
-    'KZT',
-    'EUR',
-    'USD'
-);
 CREATE TABLE room
 (
     id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    name       VARCHAR(30) NOT NULL,
+    name       
     capacity   INTEGER NOT NULL,
     hour_price NUMERIC(10,2) NOT NULL,
     currency   VARCHAR(3) NOT NULL DEFAULT 'RUB' CONSTRAINT chk_currency
@@ -30,13 +23,6 @@ phone      VARCHAR(20),
 created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TYPE booking_status AS ENUM
-(
-    'pending',
-    'confirmed',
-    'canceled',
-    'completed'
-);
 
 CREATE TABLE booking
 (
@@ -48,7 +34,7 @@ description VARCHAR(200),
 participants_count INTEGER NOT NULL,
 from_time  TIMESTAMPTZ NOT NULL,
 to_time    TIMESTAMPTZ NOT NULL,
-status     booking_status NOT NULL DEFAULT 'pending' CONSTRAINT chk_booking_status
+status    VARCHAR(20) NOT NULL DEFAULT 'pending' CONSTRAINT chk_booking_status
 CHECK(
     status IN('pending','confirmed','canceled','completed')
 ),
