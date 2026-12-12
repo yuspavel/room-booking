@@ -53,19 +53,6 @@ func (p *pgxRepository) InsertBooking(ctx context.Context, b models.Booking) (*m
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if ok := errors.As(err, &pgErr); ok {
-			/*switch pgErr.Code {
-			case pgerrcode.CheckViolation:
-				return nil, errs.ErrInvalidStatusTransition
-			case pgerrcode.ForeignKeyViolation:
-				switch pgErr.ConstraintName {
-				case user_constraint:
-					return nil, errs.ErrUserNotFount
-				case room_constraint:
-					return nil, errs.ErrRoomNotFound
-				default:
-					return nil, fmt.Errorf("Constraint %s", pgErr.ConstraintName)
-				}
-			}*/
 			return nil, checkPostgresErr(pgErr)
 		}
 		return nil, err
@@ -92,7 +79,6 @@ func (p *pgxRepository) GetBooking(ctx context.Context, id int) (*models.Booking
 		}
 		return nil, err
 	}
-
 	return &bkg, nil
 }
 
@@ -144,6 +130,9 @@ func (p *pgxRepository) ListBookings(ctx context.Context) ([]models.Booking, err
 
 	rows, err := p.db.Query(ctx, query)
 	if err != nil {
+		/*if errors.Is(err, pgx.ErrNoRows) { --------ВАЖНЫЙ МОМЕНТ: Тут отловить pgx.ErrNoRows невозможно, т.к. rows после выполнения будет содержать объект
+			return nil, errs.ErrNoBookingsFound------pgx.Rows, даже если не будет ни одной записи в БД. Таким образом результат будет (pgx.Rows,nil).
+		}--------------------------------------------Эту проверку перенес в самый конец метода*/
 		return nil, err
 	}
 	defer rows.Close()
@@ -159,6 +148,9 @@ func (p *pgxRepository) ListBookings(ctx context.Context) ([]models.Booking, err
 
 	if err = rows.Err(); err != nil {
 		return nil, err
+	}
+	if len(bookings) == 0 {
+		return nil, errs.ErrNoBookingsFound
 	}
 	return bookings, nil
 }

@@ -25,7 +25,7 @@ func (r *RoomService) CreateRoom(ctx context.Context, rm models.Room) (*models.R
 
 	room, err := r.roomRepo.CreateRoom(ctx, rm)
 	if err != nil {
-		return nil, err
+		return nil, errs.ErrInternalServerError
 	}
 	return room, nil
 }

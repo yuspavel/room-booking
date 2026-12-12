@@ -28,11 +28,12 @@ func (b *BookingService) InsertBooking(ctx context.Context, bk models.Booking) (
 	}
 
 	overlapped, err := b.bookingRepo.HasOverlapped(ctx, bk.ID, bk.RoomID, bk.FromTime, bk.ToTime)
-	if err != nil {
-		return nil, err
-	}
-	if overlapped {
-		return nil, errs.ErrBookingOverlap
+	if err == nil {
+		if overlapped {
+			return nil, errs.ErrBookingOverlap
+		}
+	} else {
+		return nil, errs.ErrInternalServerError
 	}
 
 	room, err := b.roomRepo.GetRoom(ctx, bk.RoomID)
@@ -44,7 +45,7 @@ func (b *BookingService) InsertBooking(ctx context.Context, bk models.Booking) (
 	}
 
 	if err = validateMeetingCapacity(room.Capacity, bk.ParticipantsCount); err != nil {
-		return nil, errs.ErrMaxPaticipantsExceeded
+		return nil, errs.ErrInvalidParticipantsCount
 	}
 
 	//Вычисляем статус в зависимости от поступившей оплаты. Если денег 0 или меньше полной оплаты, то pending. Если оплата полная, то confirmed
@@ -63,7 +64,7 @@ func (b *BookingService) UpdateBooking(ctx context.Context, bkg models.BookingUp
 		if errors.Is(err, errs.ErrBookingNotFound) {
 			return nil, errs.ErrBookingNotFound
 		}
-		return nil, err
+		return nil, errs.ErrInternalServerError
 	}
 
 	booking.ApplyPatch(bkg) //Применяем patch (составляем финальную структуру для обновления данных)
@@ -76,11 +77,12 @@ func (b *BookingService) UpdateBooking(ctx context.Context, bkg models.BookingUp
 	needOverLapCheck := bkg.FromTime.Set || bkg.ToTime.Set //Если клиент прислал новые даты бронирования, то только в этом случае вызываем "дорогую" проверку с запросом к БД.
 	if needOverLapCheck {
 		overlapped, err := b.bookingRepo.HasOverlapped(ctx, bkg.ID, booking.RoomID, booking.FromTime, booking.ToTime)
-		if err != nil {
-			return nil, err
-		}
-		if overlapped {
-			return nil, errs.ErrBookingOverlap
+		if err == nil {
+			if overlapped {
+				return nil, errs.ErrBookingOverlap
+			}
+		} else {
+			return nil, errs.ErrInternalServerError
 		}
 	}
 
@@ -90,7 +92,7 @@ func (b *BookingService) UpdateBooking(ctx context.Context, bkg models.BookingUp
 		if errors.Is(err, errs.ErrRoomNotFound) {
 			return nil, errs.ErrRoomNotFound
 		}
-		return nil, err
+		return nil, errs.ErrInternalServerError
 	}
 
 	if err = validateMeetingCapacity(room.Capacity, booking.ParticipantsCount); err != nil {
@@ -114,17 +116,20 @@ func (b *BookingService) GetBooking(ctx context.Context, id int) (*models.Bookin
 }
 
 func (b *BookingService) ListBookings(ctx context.Context) ([]models.Booking, error) {
-	bkg, err := b.bookingRepo.ListBookings(ctx)
+	bkgs, err := b.bookingRepo.ListBookings(ctx)
 	if err != nil {
+		if errors.Is(err, errs.ErrNoBookingsFound) {
+			return nil, errs.ErrNoBookingsFound
+		}
 		return nil, err
 	}
-	return bkg, nil
+	return bkgs, nil
 }
 
 // Можно использовать при Create и Update брони
 func validateMeetingCapacity(cap int, pc int) error {
 	if pc > cap {
-		return errs.ErrMaxPaticipantsExceeded
+		return errs.ErrInvalidParticipantsCount
 	}
 	return nil
 }

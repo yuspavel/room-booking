@@ -131,6 +131,9 @@ func (p *pgxRepository) ListRooms(ctx context.Context) ([]models.Room, error) {
 	if err = rows.Err(); err != nil {
 		return nil, err
 	}
+	if len(rooms) > 0 {
+		return nil, errs.ErrNoRoomsFound
+	}
 	return rooms, nil
 
 }

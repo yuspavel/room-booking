@@ -85,7 +85,7 @@ func (b *Booking) UpdateStatus(hourPrice int64) {
 	b.Status = BookingStatusConfirmed
 }
 
-func (b *Booking) Completed() error {
+func (b *Booking) Completed() error {    
 	if b.Status != BookingStatusConfirmed {
 		return errs.ErrInvalidStatusTransition
 	}

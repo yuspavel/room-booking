@@ -1,0 +1,12 @@
+packages:
+  room-booking/internal/service:
+    config:
+      dir: ./internal/mocks
+      pkgname: mocks
+      filename: "{{.InterfaceName}}.go"
+      structname: "Mock{{.InterfaceName}}"
+    
+    interfaces:
+      BookingRepo: {}
+      RoomRepo: {}
+      UserRepo: {}
