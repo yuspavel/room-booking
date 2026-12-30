@@ -9,7 +9,6 @@ import (
 	"github.com/Masterminds/squirrel"
 	sq "github.com/Masterminds/squirrel"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 )
 
 var (
@@ -36,13 +35,13 @@ func (p *pgxRepository) CreateRoom(ctx context.Context, room models.Room) (*mode
 		ToSql()
 
 	if err != nil {
-		return nil, err
+		return nil, errs.ErrInternalServerError
 	}
 
 	var r models.Room
 	err = p.db.QueryRow(ctx, query, args...).Scan(&r.ID, &r.Name, &r.CreatedAt)
 	if err != nil {
-		return nil, err
+		errs.CheckErr(err, errs.ErrsMap)
 	}
 	return &r, nil
 }
@@ -77,23 +76,23 @@ func (p *pgxRepository) UpdateRoom(ctx context.Context, r models.Room) (*models.
 		Set(roomPriceTableColumn, r.HourPrice).
 		Set(roomCurrencyTableColumn, r.Currency).
 		Where(sq.Eq{roomIDTableColumn: r.ID}).
-		Suffix("RETURNING " + roomNameTableColumn + ", " + roomCapacityTableColumn + ", " + roomPriceTableColumn + ", " + roomCurrencyTableColumn).
+		Suffix("RETURNING " + roomIDTableColumn + ", " + roomNameTableColumn + ", " + roomCapacityTableColumn + ", " + roomPriceTableColumn + ", " + roomCurrencyTableColumn).
 		ToSql()
 	if err != nil {
 		return nil, err
 	}
 
 	var room models.Room
-	err = p.db.QueryRow(ctx, query, args...).Scan(&room)
+	err = p.db.QueryRow(ctx, query, args...).Scan(&room.ID, &room.Name, &room.Capacity, &room.HourPrice, &room.Currency)
 	if err != nil {
-		var pgErr *pgconn.PgError
-		if ok := errors.As(err, &pgErr); ok && pgErr.ConstraintName == room_constraint {
-			return nil, errs.ErrCurrencyNotAllowed
-		}
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, errs.ErrBookingNotFound
+			return nil, errs.ErrRoomNotFound
 		}
-		return nil, err
+		/*var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) {
+			fmt.Printf("\nCode=%s,\n Message=%s,\n Details=%s,\n Constraints=%s,\n Columns=%s\n", pgErr.Code, pgErr.Message, pgErr.Detail, pgErr.ConstraintName, pgErr.ColumnName)
+		}*/
+		return nil, errs.CheckErr(err, errs.ErrsMap)
 	}
 
 	return &room, nil

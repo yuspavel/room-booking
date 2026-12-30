@@ -139,7 +139,7 @@ func TestInsertBooking(t *testing.T) {
 				require.NoError(t, err)
 			},
 			wantErr:     true,
-			expectedErr: errs.ErrInvalidInput,
+			expectedErr: errs.ErrInvalidTitle,
 		},
 		{
 			name: "user not found",
@@ -354,6 +354,7 @@ func TestUpdateBooking(t *testing.T) {
 
 				_, err = repo.db.Exec(context.Background(), "INSERT INTO users (id,name,pass_hash,email,phone) VALUES($1,$2,$3,$4,$5)", userID, "Ivan", "*DIHsudy^&!mcdj", "ivan@mail.ru", "+78961234567")
 				require.NoError(t, err)
+
 				query := "INSERT INTO booking (room_id,user_id,title,description,participants_count,from_time,to_time,status,amount,paid) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)"
 				_, err := repo.db.Exec(context.Background(), query, b.RoomID, userID, b.Title, b.Description, b.ParticipantsCount, b.FromTime, b.ToTime, b.Status, b.Amount, b.Paid)
 				require.NoError(t, err)
@@ -381,7 +382,7 @@ func TestUpdateBooking(t *testing.T) {
 				require.NoError(t, err)
 				tc.booking.UserID = userID
 			}
-			if tc.name == "title too long" {
+			if tc.name == "title too large" {
 				tc.booking.Title = tc.title
 			}
 

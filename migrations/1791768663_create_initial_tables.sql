@@ -3,7 +3,7 @@
 CREATE TABLE room
 (
     id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    name       
+    name       VARCHAR NOT NULL,
     capacity   INTEGER NOT NULL,
     hour_price NUMERIC(10,2) NOT NULL,
     currency   VARCHAR(3) NOT NULL DEFAULT 'RUB' CONSTRAINT chk_currency
@@ -29,7 +29,7 @@ CREATE TABLE booking
 id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
 room_id    INTEGER NOT NULL,
 user_id    TEXT NOT NULL,
-title      VARCHAR(50) NOT NULL,
+title      VARCHAR NOT NULL,
 description VARCHAR(200),
 participants_count INTEGER NOT NULL,
 from_time  TIMESTAMPTZ NOT NULL,
@@ -49,5 +49,4 @@ updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 DROP TABLE room;
 DROP TABLE users;
 DROP TABLE booking;
-DROP TYPE booking_status;
 

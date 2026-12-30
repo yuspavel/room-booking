@@ -16,10 +16,12 @@ var (
 	ErrCurrencyNotAllowed  = errors.New("invalid currency")
 	ErrInvalidRoomCapacity = errors.New("invalid room capacity")
 	ErrNoRoomsFound        = errors.New("no rooms found") //Для ListRoom метода
+	ErrRoomAlreadyExist    = errors.New("room already exist")
 	//user errors
 	ErrInvalidCredentials = errors.New("invalid credentials")
 	ErrEmailAlreadyExist  = errors.New("email already exist")
 	ErrUserNotFound       = errors.New("user not found")
+
 	//booking errors
 	ErrBookingNotFound          = errors.New("booking not found")
 	ErrNoBookingsFound          = errors.New("no bookings found") // Для ListBooking метода

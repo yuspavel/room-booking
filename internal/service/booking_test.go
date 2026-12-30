@@ -242,7 +242,7 @@ func TestBookingUpdate(t *testing.T) {
 			name: "validate booking error",
 			input: models.BookingUpdate{ID: 1, RoomID: 2, Title: patch.Field[string]{Set: true, Val: ptr("Weekly meeting")},
 				Description:       patch.Field[string]{Set: true, Val: ptr("Discussion budget")},
-				ParticipantsCount: patch.Field[int]{Set: true, Val: ptr(0)},
+				ParticipantsCount: patch.Field[int]{Set: true, Val: ptr(0)}, //Устанавливаем кол-во участников встречи в 0. Этот параметр не пройдет валидацию.
 				FromTime:          patch.Field[time.Time]{Set: true, Val: ptr(baseTime.Add(4 * time.Hour))}, ToTime: patch.Field[time.Time]{Set: true, Val: ptr(baseTime.Add(6 * time.Hour))},
 				Amount: patch.Field[int64]{Set: true, Val: ptr(int64(200))}, Paid: patch.Field[bool]{Set: true, Val: ptr(true)}},
 			booking: baseBooking,
