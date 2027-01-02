@@ -48,7 +48,7 @@ func (r *RoomService) UpdateRoom(ctx context.Context, rUpd models.RoomUpdate) (*
 		if errors.Is(err, errs.ErrRoomNotFound) {
 			return nil, errs.ErrRoomNotFound
 		}
-		return nil, err
+		return nil, errs.ErrInternalServerError
 	}
 
 	room.ApplyPatch(rUpd)
@@ -58,17 +58,9 @@ func (r *RoomService) UpdateRoom(ctx context.Context, rUpd models.RoomUpdate) (*
 
 	d, err := r.roomRepo.UpdateRoom(ctx, room)
 	if err != nil {
-		switch {
-		case errors.Is(err, errs.ErrInvalidInput):
-			return nil, errs.ErrInvalidInput
-		case errors.Is(err, errs.ErrRoomNotFound):
-			return nil, errs.ErrRoomNotFound
-		default:
-			return nil, err
-		}
+		return nil, errs.ErrInternalServerError
 	}
 	return d, nil
-
 }
 
 func (r *RoomService) ListRooms(ctx context.Context) ([]models.Room, error) {

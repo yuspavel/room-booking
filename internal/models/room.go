@@ -19,7 +19,7 @@ type RoomUpdate struct {
 	ID        int
 	Name      patch.Field[string]
 	Capacity  patch.Field[int]
-	HourPrice patch.Field[float32]
+	HourPrice patch.Field[int64]
 	Currency  patch.Field[Currency]
 }
 
